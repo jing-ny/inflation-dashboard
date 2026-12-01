@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from generate_newsletter import build_prompt, compare_periods, verify_draft
+from generate_newsletter import build_prompt, compare_periods, forecast_gaps, verify_draft
 
 FAILURES = []
 
@@ -117,6 +117,31 @@ def main() -> int:
     check("correct description of KR passes",
           not verify_draft("Korea eased to 2.79% in July, down 0.37pp from "
                            "June's 3.16%.", prompt, changes))
+
+    print("\nverify_draft — CPI vs the country's own forecast (2026-12-01)")
+    au = {"metadata": {}, "AU": {
+        "name": "Australia", "frequency": "monthly",
+        "latest": {"date": "2026-10", "value": 4.9},
+        "previous": {"date": "2026-09", "value": 4.3},
+        "history": [{"date": "2026-08", "value": 4.0},
+                    {"date": "2026-09", "value": 4.3},
+                    {"date": "2026-10", "value": 4.9}]}}
+    au_changes = compare_periods(au)
+    au_cb = {"forecasts": {"AU": {"source": "RBA", "publication_date": "August 2026",
+                                  "projections": {"2026": 3.3}}}}
+    au_imf = {"countries": {"AU": {"name": "Australia", "forecasts": {"2026": 3.9}}}}
+    au_prompt = build_prompt(au_changes, au_cb, au_imf)
+    check("forecast_gaps lists CPI-CB, CPI-IMF and CB-IMF for one country",
+          forecast_gaps(au_changes, au_cb, au_imf) == [0.6, 1.0, 1.6],
+          f"got {forecast_gaps(au_changes, au_cb, au_imf)}")
+    check("rejected 12-01 line: a 1.6pp overshoot of the RBA's 3.3% passes",
+          not verify_draft("First, whether the RBA treats a 1.6pp overshoot of its "
+                           "own August forecast as a hiking trigger.",
+                           au_prompt, au_changes, au_cb, au_imf))
+    check("without the forecasts, the same 1.6pp is still flagged",
+          bool(verify_draft("A 1.6pp overshoot.", au_prompt, au_changes)))
+    check("a pp figure matching no delta and no gap is still flagged",
+          bool(verify_draft("Australia rose 1.45pp.", au_prompt, au_changes, au_cb, au_imf)))
 
     print()
     if FAILURES:
