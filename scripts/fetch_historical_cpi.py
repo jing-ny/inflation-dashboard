@@ -194,7 +194,14 @@ COUNTRIES = {
         "source_url": "https://www.stat.go.jp/english/data/cpi/",
         "api": "eStat",  # primary national source: e-Stat getStatsData (#51)
         "estat_stats_code": "00200573",  # Consumer Price Index (Statistics Bureau)
-        "estat_stats_data_id": "0003427113",  # 2020-Base Consumer Price Index (main table)
+        # 2025-Base Consumer Price Index (main table). The Statistics Bureau's
+        # monthly report moved to the 2025 base from 21 Aug 2026; the 2020-base
+        # table (0003427113) still updates but no longer matches the headline
+        # (Oct 2026: 2.4 on 2020 base vs the published 2.3).
+        "estat_stats_data_id": "0004052037",
+        # A base change revises the whole series, so a successful e-Stat fetch
+        # rebuilds history instead of appending to it (same path as NZ/AU).
+        "estat_history_replace": True,
         # Dimensions resolved from getMetaInfo: area 00000 = All Japan, cat01
         # 0001 = All items (NOT 0161 "less fresh food" = core). The year-on-year
         # tab code is picked from the response metadata by name at runtime.
@@ -1483,6 +1490,8 @@ def fetch_country_data(code: str) -> Optional[Dict]:
                     raise ValueError("No data returned from e-Stat API")
                 yoy_data = [{"date": obs["date"][:7], "value": round(obs["value"], 2)}
                            for obs in raw_data]
+                # Only on an e-Stat success, as for OECD above.
+                history_replace = bool(config.get("estat_history_replace"))
             except Exception as e:
                 if config.get("fred_series"):
                     print(f"(e-Stat failed: {e}; falling back to FRED)...", end=" ")
@@ -2060,6 +2069,24 @@ def merge_country_data(existing: Dict, fetched: Dict, code: str) -> Dict:
             # Only fill provenance when it's missing, so already-stamped records
             # don't churn the file every run.
             latest_rec = merged.get("latest")
+            # Exception: after a wholesale rebuild the headline must follow the
+            # rebuilt series, or a base change (JP, 2025 base) would leave the
+            # chart on the new base and the headline on the old one. Every
+            # rebuilt point already went through the revision gate above, so
+            # this doesn't bypass CLAUDE.md #5. Only when the rebuilt history
+            # holds that period (AU's monthly headline isn't in its quarterly
+            # history, so it is untouched).
+            rebuilt_by_date = ({h["date"]: h for h in merged.get("history", [])}
+                               if do_replace else {})
+            if latest_rec is not None and fred_latest_date in rebuilt_by_date:
+                for key in ("latest", "previous"):
+                    rec = merged.get(key)
+                    pt = rebuilt_by_date.get((rec or {}).get("date"))
+                    if pt and pt.get("value") != rec.get("value"):
+                        print(f"    → Rebuilt {key} {rec['date']}: {rec.get('value')} → {pt['value']}")
+                        merged[key] = {k: pt[k] for k in ("date", "value", "source",
+                                                         "source_url", "fetch_date") if k in pt}
+                latest_rec = merged.get("latest")
             if latest_rec is not None:
                 filled = False
                 for key, val in (("source", actual_source),

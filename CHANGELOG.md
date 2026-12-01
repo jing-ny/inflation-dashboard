@@ -10,6 +10,13 @@ All notable changes to the Inflation Dashboard project are documented here.
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
 ### Fixed
+- **Japan reads the 2025-base CPI, the Statistics Bureau's headline since August 2026.** The
+  fetcher was pinned to the 2020-base e-Stat table (0003427113), which still updates but no longer
+  matches the published headline: October 2026 is 2.4% there and 2.3% on the 2025 base
+  (September 2.2% vs 2.1%). JP now reads table 0004052037 and rebuilds its history on a
+  successful e-Stat fetch, since a base change revises the whole series. After a rebuild, a
+  same-period `latest`/`previous` follows the rebuilt value; every rebuilt point still passes the
+  revision gate (CLAUDE.md #5).
 - **US says why it stays on September 2026 (#132).** BLS has no October 2025 CPI, so it published
   no 12-month change for October 2026 and `calculate_yoy_from_index()` dropped the month; the row
   just looked late. `index_months_without_yoy()` now records each newer month that has an index but
