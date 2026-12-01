@@ -37,6 +37,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests python-dotenv pdfplumber
 
+      - name: TEMP diag (do not merge)
+        env:
+          ESTAT_APP_ID: ${{ secrets.ESTAT_APP_ID }}
+          DIAG_SIDS: ${{ vars.DIAG_SIDS }}
+        run: python scripts/diag_jp_sg.py
+
       - name: Fetch latest inflation data
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
