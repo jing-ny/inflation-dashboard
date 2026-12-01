@@ -39,22 +39,12 @@ if app:
             pts = sorted([(x.get("@time"), x.get("$")) for x in v if x.get("@tab") == tab])[-3:]
             print(f"   tab {tab} {tabs[tab]}: last {pts}")
     series("0003427113")
+    m = requests.get(f"{E}/getMetaInfo", params={"appId": app, "statsDataId": "0004052037", "lang": "E"}, headers=UA, timeout=60).json()
+    objs = (m.get("GET_META_INFO", {}).get("METADATA_INF", {}).get("CLASS_INF", {}) or {}).get("CLASS_OBJ", [])
+    objs = [objs] if isinstance(objs, dict) else objs
+    for o in objs:
+        cs = o.get("CLASS", []); cs = [cs] if isinstance(cs, dict) else cs
+        print(f"-- meta 0004052037 dim {o.get('@id')} {o.get('@name')} n={len(cs)} first={[(c.get('@code'), c.get('@name')) for c in cs[:4]]}")
+    series("0004052037")
     for sid in os.environ.get("DIAG_SIDS", "").split():
         series(sid)
-print("== SingStat")
-B = "https://tablebuilder.singstat.gov.sg/api/table"
-for kw, opt in (("consumer price index", "all"), ("consumer price index", "title"), ("Percent Change In Consumer Price Index", "all")):
-    try:
-        r = requests.get(f"{B}/resourceid", params={"keyword": kw, "searchOption": opt}, headers=UA, timeout=40)
-        print(f"-- search kw={kw!r} opt={opt}: HTTP {r.status_code} ct={r.headers.get('content-type')} body[:400]={r.text[:400]!r}")
-    except Exception as e:
-        print("-- search error", type(e).__name__, e)
-try:
-    r = requests.get(f"{B}/tabledata/M213781", headers=UA, timeout=60)
-    j = r.json(); d = j.get("Data") or {}
-    print(f"-- tabledata M213781: HTTP {r.status_code} title={str(d.get('title'))[:120]}")
-    for row in (d.get("row") or [])[:1]:
-        cols = row.get("columns") or []
-        print("   row", row.get("rowText"), "last", [(c.get("key"), c.get("value")) for c in cols[-3:]])
-except Exception as e:
-    print("-- tabledata error", type(e).__name__, e)
