@@ -10,6 +10,12 @@ All notable changes to the Inflation Dashboard project are documented here.
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
 ### Fixed
+- **Singapore no longer misses a month when SingStat's search comes back empty.** On 2026-11-30
+  the TableBuilder search returned no records, so SG fell back to the World Bank annual series,
+  kept September's 2.2% and missed October's 1.9% (SingStat, 23 Nov). `fetch_singstat_cpi_series()`
+  now tries the last table the search picked (`singstat_fallback_resource_id`, M213781) when the
+  search is empty, and reads a table only if its own title is the monthly year-on-year one.
+  `scripts/test_singstat_fallback.py` (5 checks, offline).
 - **US says why it stays on September 2026 (#132).** BLS has no October 2025 CPI, so it published
   no 12-month change for October 2026 and `calculate_yoy_from_index()` dropped the month; the row
   just looked late. `index_months_without_yoy()` now records each newer month that has an index but

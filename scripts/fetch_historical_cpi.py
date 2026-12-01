@@ -246,6 +246,9 @@ COUNTRIES = {
         # (distinct from MAS core). resourceId left null → resolved by title at
         # runtime so base-year revisions don't break it (TableBuilder is keyless).
         "singstat_resource_id": None,
+        # Used only when the title search comes back empty (2026-11-30). The
+        # table's own title is still checked before any row is read.
+        "singstat_fallback_resource_id": "M213781",
         "singstat_row": "All Items",
         "fred_series": "FPCPITOTLZGSGP",  # World Bank annual YoY — fallback only
         "frequency": "monthly",
@@ -1144,13 +1147,21 @@ def fetch_singstat_cpi_series(config: Dict) -> List[Dict]:
                     and "household income" not in t):
                 by = _re.search(r"(\d{4})\s+as base year", t)
                 cands.append((int(by.group(1)) if by else 0, r_.get("id") or r_.get("ID"), title))
-        if not cands:
+        if cands:
+            cands.sort(reverse=True)  # highest base year first
+            _, rid, title = cands[0]
+            print(f"  ℹ️  SingStat auto-selected {rid} :: {title[:80]}")
+        else:
             print(f"    [diag] SingStat: no monthly YoY CPI table among {len(recs)} results; "
                   f"sample={[str(x.get('title'))[:60] for x in recs[:6] if isinstance(x, dict)]}")
-            return []
-        cands.sort(reverse=True)  # highest base year first
-        _, rid, title = cands[0]
-        print(f"  ℹ️  SingStat auto-selected {rid} :: {title[:80]}")
+            # The search endpoint returned nothing on 2026-11-30 while tabledata
+            # was fine, so SG missed October. Fall back to the last table the
+            # search picked; tabledata's own title is checked below so a
+            # retired id can't feed the wrong series.
+            rid = config.get("singstat_fallback_resource_id")
+            if not rid:
+                return []
+            print(f"  ℹ️  SingStat search empty; trying last known table {rid}")
 
     try:
         r = requests.get(f"{base}/tabledata/{rid}", headers=headers, timeout=60)
@@ -1167,6 +1178,10 @@ def fetch_singstat_cpi_series(config: Dict) -> List[Dict]:
     rows = data.get("row")
     if not isinstance(rows, list) or not rows:
         print(f"    [diag] SingStat {rid}: no rows ('{str(data.get('title'))[:60]}')")
+        return []
+    ttl = str(data.get("title") or "").lower()
+    if not ("over corresponding period of previous year" in ttl and "monthly" in ttl):
+        print(f"    [diag] SingStat {rid}: not the monthly YoY table ('{str(data.get('title'))[:80]}')")
         return []
 
     target = next((row for row in rows
