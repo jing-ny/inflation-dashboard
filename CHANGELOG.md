@@ -10,6 +10,13 @@ All notable changes to the Inflation Dashboard project are documented here.
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
 ### Fixed
+- **Newsletter verifier accepts a country's gap to its own forecast.** The 2026-12-01 scheduled
+  draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"
+  of the RBA's 3.3% projection, a gap computed from two numbers in the prompt, but the pp check
+  only knew period-over-period deltas. `forecast_gaps()` now also allows, per country, latest CPI
+  vs its own CB 2026 projection, vs the IMF 2026 forecast, and CB vs IMF. No cross-country or
+  other-period gaps, so the 2026-08-23 case is still caught. Four new checks in
+  `scripts/test_newsletter_verify.py`.
 - **US says why it stays on September 2026 (#132).** BLS has no October 2025 CPI, so it published
   no 12-month change for October 2026 and `calculate_yoy_from_index()` dropped the month; the row
   just looked late. `index_months_without_yoy()` now records each newer month that has an index but
