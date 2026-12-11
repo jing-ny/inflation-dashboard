@@ -2049,7 +2049,13 @@ def merge_country_data(existing: Dict, fetched: Dict, code: str) -> Dict:
             # never stamped it).
             old_latest = merged.get("latest")
             new_prev = fetched.get("previous")
-            if old_latest and new_prev and old_latest.get("date") == new_prev.get("date"):
+            rebuilt_prev = ({h["date"]: h for h in merged.get("history", [])}
+                            .get((new_prev or {}).get("date")) if do_replace else None)
+            if rebuilt_prev:
+                # After a rebuild the outgoing latest may be on the old basis
+                # (JP's 2020 base); take the rebuilt, already-stamped point.
+                new_prev = dict(rebuilt_prev)
+            elif old_latest and new_prev and old_latest.get("date") == new_prev.get("date"):
                 new_prev = old_latest
             merged["latest"] = fetched["latest"]
             merged["previous"] = new_prev or merged.get("previous")
@@ -2075,7 +2081,8 @@ def merge_country_data(existing: Dict, fetched: Dict, code: str) -> Dict:
             # rebuilt point already went through the revision gate above, so
             # this doesn't bypass CLAUDE.md #5. Only when the rebuilt history
             # holds that period (AU's monthly headline isn't in its quarterly
-            # history, so it is untouched).
+            # history, so it is untouched). Applies to every history_replace
+            # source whose headline sits in its history: JP and NZ today.
             rebuilt_by_date = ({h["date"]: h for h in merged.get("history", [])}
                                if do_replace else {})
             if latest_rec is not None and fred_latest_date in rebuilt_by_date:
@@ -2084,8 +2091,7 @@ def merge_country_data(existing: Dict, fetched: Dict, code: str) -> Dict:
                     pt = rebuilt_by_date.get((rec or {}).get("date"))
                     if pt and pt.get("value") != rec.get("value"):
                         print(f"    → Rebuilt {key} {rec['date']}: {rec.get('value')} → {pt['value']}")
-                        merged[key] = {k: pt[k] for k in ("date", "value", "source",
-                                                         "source_url", "fetch_date") if k in pt}
+                        merged[key] = dict(pt)
                 latest_rec = merged.get("latest")
             if latest_rec is not None:
                 filled = False

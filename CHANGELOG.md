@@ -14,9 +14,13 @@ All notable changes to the Inflation Dashboard project are documented here.
   fetcher was pinned to the 2020-base e-Stat table (0003427113), which still updates but no longer
   matches the published headline: October 2026 is 2.4% there and 2.3% on the 2025 base
   (September 2.2% vs 2.1%). JP now reads table 0004052037 and rebuilds its history on a
-  successful e-Stat fetch, since a base change revises the whole series. After a rebuild, a
-  same-period `latest`/`previous` follows the rebuilt value; every rebuilt point still passes the
-  revision gate (CLAUDE.md #5).
+  successful e-Stat fetch, since a base change revises the whole series (#140). After a rebuild,
+  `latest`/`previous` follow the rebuilt points (whole point, provenance included), both when the
+  period is unchanged and when the same run brings a new month, so October can't stay on the old
+  base as `previous`. This applies to every `history_replace` source whose headline is in its
+  history, so NZ's headline now follows OECD revisions too; AU's monthly headline isn't in its
+  quarterly history and is untouched. Every rebuilt point still passes the revision gate
+  (CLAUDE.md #5). `scripts/test_history_replace_headline.py` (13 checks, offline).
 - **US says why it stays on September 2026 (#132).** BLS has no October 2025 CPI, so it published
   no 12-month change for October 2026 and `calculate_yoy_from_index()` dropped the month; the row
   just looked late. `index_months_without_yoy()` now records each newer month that has an index but
