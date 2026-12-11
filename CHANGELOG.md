@@ -14,9 +14,10 @@ All notable changes to the Inflation Dashboard project are documented here.
   draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"
   of the RBA's 3.3% projection, a gap computed from two numbers in the prompt, but the pp check
   only knew period-over-period deltas. `forecast_gaps()` now also allows, per country, latest CPI
-  vs its own CB 2026 projection, vs the IMF 2026 forecast, and CB vs IMF. No cross-country or
-  other-period gaps, so the 2026-08-23 case is still caught. Four new checks in
-  `scripts/test_newsletter_verify.py`.
+  vs its own CB 2026 projection, vs the IMF 2026 forecast, and CB vs IMF (#141). A gap counts
+  only in a sentence that names that country or its central bank ("IMF" ties to no one), so
+  another country's sentence can't borrow it and the 2026-08-23 kind of invented delta is still
+  caught. Nine new checks in `scripts/test_newsletter_verify.py`, including two countries.
 - **US says why it stays on September 2026 (#132).** BLS has no October 2025 CPI, so it published
   no 12-month change for October 2026 and `calculate_yoy_from_index()` dropped the month; the row
   just looked late. `index_months_without_yoy()` now records each newer month that has an index but

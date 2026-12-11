@@ -132,7 +132,7 @@ def main() -> int:
     au_imf = {"countries": {"AU": {"name": "Australia", "forecasts": {"2026": 3.9}}}}
     au_prompt = build_prompt(au_changes, au_cb, au_imf)
     check("forecast_gaps lists CPI-CB, CPI-IMF and CB-IMF for one country",
-          forecast_gaps(au_changes, au_cb, au_imf) == [0.6, 1.0, 1.6],
+          forecast_gaps(au_changes, au_cb, au_imf) == {"AU": [0.6, 1.0, 1.6]},
           f"got {forecast_gaps(au_changes, au_cb, au_imf)}")
     check("rejected 12-01 line: a 1.6pp overshoot of the RBA's 3.3% passes",
           not verify_draft("First, whether the RBA treats a 1.6pp overshoot of its "
@@ -142,6 +142,37 @@ def main() -> int:
           bool(verify_draft("A 1.6pp overshoot.", au_prompt, au_changes)))
     check("a pp figure matching no delta and no gap is still flagged",
           bool(verify_draft("Australia rose 1.45pp.", au_prompt, au_changes, au_cb, au_imf)))
+
+    print("\nverify_draft — a forecast gap belongs to its own country's sentence")
+    two = {"metadata": {}, "AU": au["AU"], "KR": {
+        "name": "South Korea", "frequency": "monthly",
+        "latest": {"date": "2026-10", "value": 2.1},
+        "previous": {"date": "2026-09", "value": 2.0},
+        "history": [{"date": "2026-08", "value": 2.2},
+                    {"date": "2026-09", "value": 2.0},
+                    {"date": "2026-10", "value": 2.1}]}}
+    two_changes = compare_periods(two)
+    two_cb = {"forecasts": {"AU": au_cb["forecasts"]["AU"],
+                            "KR": {"source": "BOK", "publication_date": "November 2026",
+                                   "projections": {"2026": 2.0}}}}
+    two_imf = {"countries": {"AU": au_imf["countries"]["AU"],
+                             "KR": {"name": "Korea", "forecasts": {"2026": 2.1}}}}
+    two_prompt = build_prompt(two_changes, two_cb, two_imf)
+    check("AU's 1.6pp gap passes in a sentence naming Australia",
+          not verify_draft("Australia's 4.9% overshoots the RBA's 3.3% by 1.6pp.",
+                           two_prompt, two_changes, two_cb, two_imf))
+    check("the same 1.6pp in a Korea-only sentence is flagged",
+          bool(verify_draft("Korea's CPI rose 1.6pp in October.",
+                            two_prompt, two_changes, two_cb, two_imf)))
+    check("a sentence-level tie doesn't leak to the next sentence",
+          bool(verify_draft("The RBA held. Korea's CPI rose 1.6pp in October.",
+                            two_prompt, two_changes, two_cb, two_imf)))
+    check("'IMF' alone ties a gap to no country",
+          bool(verify_draft("The IMF sees a 1.6pp gap.",
+                            two_prompt, two_changes, two_cb, two_imf)))
+    check("a decimal point doesn't end the sentence",
+          not verify_draft("At 4.9% Australia is 1.6pp above the RBA.",
+                           two_prompt, two_changes, two_cb, two_imf))
 
     print()
     if FAILURES:

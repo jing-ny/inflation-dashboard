@@ -235,7 +235,7 @@ def _matches_at_precision(value: float, candidates) -> bool:
     return any(round(c, decimals) == value for c in candidates)
 
 
-def check_figures(draft: str, prompt: str, changes: list, gaps=()) -> list:
+def check_figures(draft: str, prompt: str, changes: list, gaps=None) -> list:
     """Every % and pp figure in the draft must trace back to the input.
 
     Two separate rules, because they fail differently:
@@ -247,8 +247,10 @@ def check_figures(draft: str, prompt: str, changes: list, gaps=()) -> list:
       sharp one: it is exactly what caught 2026-08-23's invented "0.59pp gain",
       a delta measured against a period the change list never offered.
 
-    `gaps` are the distances between each country's latest print and that same
-    country's own 2026 forecasts (see forecast_gaps). The prompt asks for
+    `gaps` maps a country code to (names, values): the distances between that
+    country's latest print and its own 2026 forecasts (see forecast_gaps), and
+    the words that tie a sentence to it. A gap counts only in a sentence that
+    names its country or central bank. The prompt asks for
     CB/IMF comparisons computed from the data, so "4.9% is 1.6pp above the
     RBA's 3.3%" is a sourced figure, not an invented period-over-period move
     (2026-12-01 draft, rejected for exactly that).
@@ -259,13 +261,13 @@ def check_figures(draft: str, prompt: str, changes: list, gaps=()) -> list:
     # the 3.6, which flagged a correctly-sourced BoE scenario figure as invented.
     prompt_numbers = [float(m) for m in re.findall(r"-?\d+(?:\.\d+)?", prompt)]
     deltas = [round(abs(c.delta_pp), 2) for c in changes]
-    gap_values = sorted(set(gaps))
 
     for raw in re.findall(r"(\d+(?:\.\d+)?)\s*%", draft):
         if not _matches_at_precision(float(raw), prompt_numbers):
             problems.append(f"figure {raw}% appears in the draft but in none of the source data")
 
-    for raw in re.findall(r"(\d+(?:\.\d+)?)\s*pp", draft):
+    for match in re.finditer(r"(\d+(?:\.\d+)?)\s*pp", draft):
+        raw = match.group(1)
         # A pp figure is legitimate if it is one of our computed CPI deltas, or
         # if it came from the source data — the IMF note quotes its own revision
         # magnitudes in pp ("US +0.8pp"), which are not period-over-period CPI
@@ -274,8 +276,12 @@ def check_figures(draft: str, prompt: str, changes: list, gaps=()) -> list:
             continue
         if _matches_at_precision(float(raw), prompt_numbers):
             continue
-        if _matches_at_precision(float(raw), gap_values):
-            continue
+        if gaps:
+            sentence = _sentence_at(draft, match.start())
+            if any(_matches_at_precision(float(raw), vals)
+                   and any(re.search(rf"\b{re.escape(n)}\b", sentence) for n in words)
+                   for words, vals in gaps.values()):
+                continue
         allowed = ", ".join(f"{d:.2f}" for d in sorted(set(deltas), reverse=True))
         problems.append(
             f"delta {raw}pp is neither a period-over-period change we computed "
@@ -324,33 +330,59 @@ def _num(x):
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
 
 
-def forecast_gaps(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> list:
-    """Gaps (pp, absolute, 2dp) the draft may legitimately quote.
+def forecast_gaps(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> dict:
+    """Gaps (pp, absolute, 2dp) the draft may quote, keyed by country code.
 
     Per country only: its latest print vs its own central bank's 2026
     projection, vs the IMF's 2026 forecast, and that CB figure vs the IMF one.
     Never a gap between two different countries, and never a gap to any other
-    period, so the 2026-08-23 failure (a delta against a period the change
-    list never offered) is still caught.
+    period. check_figures accepts a gap only in a sentence that names its
+    country or that country's central bank, so another country's sentence
+    can't borrow it (the 2026-08-23 "0.59pp gain" is still caught).
     """
     cb = (cb_forecasts or {}).get("forecasts", {}) or {}
     imf = (imf_forecasts or {}).get("countries", {}) or {}
-    gaps = set()
+    gaps = {}
     for c in changes:
         cpi = _num(c.current_yoy)
         cb_v = _num(((cb.get(c.code) or {}).get("projections") or {}).get("2026"))
         imf_v = _num(((imf.get(c.code) or {}).get("forecasts") or {}).get("2026"))
         for a, b in ((cpi, cb_v), (cpi, imf_v), (cb_v, imf_v)):
             if a is not None and b is not None:
-                gaps.add(round(abs(a - b), 2))
-    return sorted(gaps)
+                gaps.setdefault(c.code, set()).add(round(abs(a - b), 2))
+    return {code: sorted(v) for code, v in gaps.items()}
+
+
+def _gap_names(changes: list, cb_forecasts: dict) -> dict:
+    """Words that tie a sentence to a country: its names and its central bank's
+    short name ("RBA", "Fed"). The IMF is everyone's, so it ties to no one."""
+    cb = (cb_forecasts or {}).get("forecasts", {}) or {}
+    names = {}
+    for c in changes:
+        words = set(COUNTRY_ALIASES.get(c.code, ())) | {c.name}
+        bank = (cb.get(c.code) or {}).get("source")
+        if bank and bank.upper() != "IMF":
+            words.add(bank)
+        names[c.code] = [w for w in words if w]
+    return names
+
+
+def _sentence_at(text: str, pos: int) -> str:
+    """The sentence holding text[pos]. A period inside a number (3.3) isn't a
+    break because no whitespace follows it."""
+    starts = [0] + [m.end() for m in re.finditer(r"[.!?](?=\s)|\n", text)]
+    start = max(i for i in starts if i <= pos)
+    m = re.compile(r"[.!?](?=\s)|\n|$").search(text, pos)
+    return text[start:m.end() if m else len(text)]
 
 
 def verify_draft(draft: str, prompt: str, changes: list,
                  cb_forecasts: dict = None, imf_forecasts: dict = None) -> list:
     """All mechanical checks. Empty list means the draft is consistent."""
     gaps = forecast_gaps(changes, cb_forecasts, imf_forecasts)
-    return (check_figures(draft, prompt, changes, gaps)
+    names = _gap_names(changes, cb_forecasts)
+    scoped = {code: (names.get(code, []), vals) for code, vals in gaps.items()}
+    return (check_figures(draft, prompt, changes, scoped)
             + check_no_change_claims(draft, changes))
 
 
