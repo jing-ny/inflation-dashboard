@@ -10,6 +10,14 @@ All notable changes to the Inflation Dashboard project are documented here.
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
 ### Fixed
+- **Newsletter verifier accepts a country's gap to its own forecast.** The 2026-12-01 scheduled
+  draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"
+  of the RBA's 3.3% projection, a gap computed from two numbers in the prompt, but the pp check
+  only knew period-over-period deltas. `forecast_gaps()` now also allows, per country, latest CPI
+  vs its own CB 2026 projection, vs the IMF 2026 forecast, and CB vs IMF (#141). A gap counts
+  only in a sentence that names that country or its central bank ("IMF" ties to no one), so
+  another country's sentence can't borrow it and the 2026-08-23 kind of invented delta is still
+  caught. Nine new checks in `scripts/test_newsletter_verify.py`, including two countries.
 - **Japan reads the 2025-base CPI, the Statistics Bureau's headline since August 2026.** The
   fetcher was pinned to the 2020-base e-Stat table (0003427113), which still updates but no longer
   matches the published headline: October 2026 is 2.4% there and 2.3% on the 2025 base
