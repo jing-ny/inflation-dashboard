@@ -235,7 +235,7 @@ def _matches_at_precision(value: float, candidates) -> bool:
     return any(round(c, decimals) == value for c in candidates)
 
 
-def check_figures(draft: str, prompt: str, changes: list) -> list:
+def check_figures(draft: str, prompt: str, changes: list, gaps=None) -> list:
     """Every % and pp figure in the draft must trace back to the input.
 
     Two separate rules, because they fail differently:
@@ -246,6 +246,14 @@ def check_figures(draft: str, prompt: str, changes: list) -> list:
     - `pp` deltas are checked against the computed change list ONLY. This is the
       sharp one: it is exactly what caught 2026-08-23's invented "0.59pp gain",
       a delta measured against a period the change list never offered.
+
+    `gaps` maps a country code to (names, values): the distances between that
+    country's latest print and its own 2026 forecasts (see forecast_gaps), and
+    the words that tie a sentence to it. A gap counts only in a sentence that
+    names its country or central bank. The prompt asks for
+    CB/IMF comparisons computed from the data, so "4.9% is 1.6pp above the
+    RBA's 3.3%" is a sourced figure, not an invented period-over-period move
+    (2026-12-01 draft, rejected for exactly that).
     """
     problems = []
     # build_prompt emits with ensure_ascii=False on purpose: escaped source text
@@ -258,7 +266,8 @@ def check_figures(draft: str, prompt: str, changes: list) -> list:
         if not _matches_at_precision(float(raw), prompt_numbers):
             problems.append(f"figure {raw}% appears in the draft but in none of the source data")
 
-    for raw in re.findall(r"(\d+(?:\.\d+)?)\s*pp", draft):
+    for match in re.finditer(r"(\d+(?:\.\d+)?)\s*pp", draft):
+        raw = match.group(1)
         # A pp figure is legitimate if it is one of our computed CPI deltas, or
         # if it came from the source data — the IMF note quotes its own revision
         # magnitudes in pp ("US +0.8pp"), which are not period-over-period CPI
@@ -267,6 +276,12 @@ def check_figures(draft: str, prompt: str, changes: list) -> list:
             continue
         if _matches_at_precision(float(raw), prompt_numbers):
             continue
+        if gaps:
+            sentence = _sentence_at(draft, match.start())
+            if any(_matches_at_precision(float(raw), vals)
+                   and any(re.search(rf"\b{re.escape(n)}\b", sentence) for n in words)
+                   for words, vals in gaps.values()):
+                continue
         allowed = ", ".join(f"{d:.2f}" for d in sorted(set(deltas), reverse=True))
         problems.append(
             f"delta {raw}pp is neither a period-over-period change we computed "
@@ -311,9 +326,64 @@ def check_no_change_claims(draft: str, changes: list) -> list:
     return problems
 
 
-def verify_draft(draft: str, prompt: str, changes: list) -> list:
+def _num(x):
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
+
+
+def forecast_gaps(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> dict:
+    """Gaps (pp, absolute, 2dp) the draft may quote, keyed by country code.
+
+    Per country only: its latest print vs its own central bank's 2026
+    projection, vs the IMF's 2026 forecast, and that CB figure vs the IMF one.
+    Never a gap between two different countries, and never a gap to any other
+    period. check_figures accepts a gap only in a sentence that names its
+    country or that country's central bank, so another country's sentence
+    can't borrow it (the 2026-08-23 "0.59pp gain" is still caught).
+    """
+    cb = (cb_forecasts or {}).get("forecasts", {}) or {}
+    imf = (imf_forecasts or {}).get("countries", {}) or {}
+    gaps = {}
+    for c in changes:
+        cpi = _num(c.current_yoy)
+        cb_v = _num(((cb.get(c.code) or {}).get("projections") or {}).get("2026"))
+        imf_v = _num(((imf.get(c.code) or {}).get("forecasts") or {}).get("2026"))
+        for a, b in ((cpi, cb_v), (cpi, imf_v), (cb_v, imf_v)):
+            if a is not None and b is not None:
+                gaps.setdefault(c.code, set()).add(round(abs(a - b), 2))
+    return {code: sorted(v) for code, v in gaps.items()}
+
+
+def _gap_names(changes: list, cb_forecasts: dict) -> dict:
+    """Words that tie a sentence to a country: its names and its central bank's
+    short name ("RBA", "Fed"). The IMF is everyone's, so it ties to no one."""
+    cb = (cb_forecasts or {}).get("forecasts", {}) or {}
+    names = {}
+    for c in changes:
+        words = set(COUNTRY_ALIASES.get(c.code, ())) | {c.name}
+        bank = (cb.get(c.code) or {}).get("source")
+        if bank and bank.upper() != "IMF":
+            words.add(bank)
+        names[c.code] = [w for w in words if w]
+    return names
+
+
+def _sentence_at(text: str, pos: int) -> str:
+    """The sentence holding text[pos]. A period inside a number (3.3) isn't a
+    break because no whitespace follows it."""
+    starts = [0] + [m.end() for m in re.finditer(r"[.!?](?=\s)|\n", text)]
+    start = max(i for i in starts if i <= pos)
+    m = re.compile(r"[.!?](?=\s)|\n|$").search(text, pos)
+    return text[start:m.end() if m else len(text)]
+
+
+def verify_draft(draft: str, prompt: str, changes: list,
+                 cb_forecasts: dict = None, imf_forecasts: dict = None) -> list:
     """All mechanical checks. Empty list means the draft is consistent."""
-    return check_figures(draft, prompt, changes) + check_no_change_claims(draft, changes)
+    gaps = forecast_gaps(changes, cb_forecasts, imf_forecasts)
+    names = _gap_names(changes, cb_forecasts)
+    scoped = {code: (names.get(code, []), vals) for code, vals in gaps.items()}
+    return (check_figures(draft, prompt, changes, scoped)
+            + check_no_change_claims(draft, changes))
 
 
 def generate_draft(prompt: str) -> str:
@@ -379,7 +449,7 @@ def main():
     # A draft that misstates the data is worse than no draft: it reads as a
     # finished editorial judgement. Fail the run instead of committing it. The
     # rejected text is printed so the failure alert's run log carries it.
-    problems = verify_draft(body, prompt, changes)
+    problems = verify_draft(body, prompt, changes, cb_forecasts, imf_forecasts)
     if problems:
         print("\n=== REJECTED DRAFT ===\n" + body + "\n=== END ===\n")
         for problem in problems:
