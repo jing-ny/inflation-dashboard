@@ -305,6 +305,7 @@ def scrape_boe():
     result = {
         "bank": "Bank of England",
         "country": "UK",
+        "source": "BoE Monetary Policy Report (Table 3.B)",
         "source_url": pdf_url,
         "source_date": pub_date,
         "scenarios": paths,
@@ -1429,6 +1430,72 @@ def draft_age_hours(draft_path: str, now: Optional[datetime] = None) -> Optional
     return age if age >= 0 else None
 
 
+def build_changes_md(new_forecasts, changes, merged, blocked, merge):
+    """Changes summary for the workflow's email step.
+
+    It runs after merge_into_main() has rewritten cb_forecasts.json but before
+    the workflow commits it, so a crash here throws away every country's
+    update for the run. Optional fields are read with .get(): a scraper that
+    leaves out its "source" label once did exactly that, from 2026-11-30.
+    """
+    blocked_countries = {b.get("country") for b in blocked}
+    changed_countries = {c["country"] for c in changes} | blocked_countries
+
+    md = "# Central Bank Forecast Changes\n\n"
+    md += f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M UTC')}\n\n"
+    if merge:
+        if merged:
+            non_block_merged = [m for m in merged if m["country"] not in blocked_countries]
+            md += f"**Auto-merged ({len(non_block_merged)}):** "
+            md += ", ".join(f"{m['country']}" for m in non_block_merged) + "\n\n"
+        if blocked:
+            md += f"**Blocked, written to draft ({len(blocked)}):** "
+            md += ", ".join(f"{b.get('country','?')} ({b.get('reason','')})" for b in blocked) + "\n\n"
+        if not changed_countries:
+            md += "_All scraped values match the curated forecasts — nothing to review._\n\n"
+    else:
+        md += "## ⚠️ Review Required\n\n"
+        md += "The following values were auto-extracted and may need verification:\n\n"
+
+    # Emit `### Bank (CC)` headers only for banks that actually changed.
+    # The email step parses these to build the subject country list, so
+    # listing every scraped bank would produce noisy "updated — US, JP,
+    # BR, EA, AU, CA" subjects every run.
+    for forecast in new_forecasts:
+        country = forecast["country"]
+        if merge and country not in changed_countries:
+            continue
+        md += f"### {forecast['bank']} ({country})\n"
+        source = forecast.get('source') or forecast.get('bank') or 'source'
+        md += f"- **Source:** [{source}]({forecast.get('source_url', '#')})\n"
+        md += f"- **Metric:** {forecast.get('metric', 'not given')}\n"
+        if forecast.get('source_date'):
+            md += f"- **Publication:** {forecast['source_date']}\n"
+        md += "- **Projections:**\n"
+        for p in forecast["projections"]:
+            md += f"  - {p['year']}: **{p['value']}%**\n"
+        md += "\n"
+
+    # "Changes Detected" section: only value-changes between old and new.
+    # Brand-new years/banks are already itemised under each bank's
+    # projections list above, so duplicating them here as "New bank added"
+    # is noisy and misleading (compare_forecasts emits old=None for both
+    # "country never seen before" and "year never seen before").
+    value_changes = [c for c in changes if c["old"] is not None]
+    new_banks = [c for c in changes if c["old"] is None and c["year"] == "all"]
+    if value_changes or new_banks:
+        md += "## Changes Detected\n\n"
+        for change in new_banks:
+            md += f"- **{change['bank']}**: new bank added to dataset\n"
+        for change in value_changes:
+            md += f"- **{change['bank']}** {change['year']}: {change['old']}% → {change['new']}%\n"
+    elif merge and not blocked:
+        md += "## No Changes Detected\n\n"
+        md += "Extracted values match the curated forecasts.\n"
+
+    return md
+
+
 def main():
     args = parse_args()
 
@@ -1511,6 +1578,10 @@ def main():
             for b in blocked:
                 print(f"   - {b.get('country','?')}: {b.get('reason')}")
 
+    # Build the summary before the dry-run exit too, so a dry run fails the
+    # same way a live run would (the missing BoE "source" passed every dry run).
+    md = build_changes_md(new_forecasts, changes, merged, blocked, args.merge)
+
     if args.dry_run:
         if args.merge:
             print("\n🏁 Dry run — no writes.")
@@ -1529,60 +1600,6 @@ def main():
     # blocks (the common happy path), skipping this write left the email
     # showing the "(no cb_forecasts_changes.md on disk)" footer with no
     # detail at all — observed live in the 2026-05-12 run.
-    blocked_countries = {b.get("country") for b in blocked}
-    changed_countries = {c["country"] for c in changes} | blocked_countries
-
-    md = "# Central Bank Forecast Changes\n\n"
-    md += f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M UTC')}\n\n"
-    if args.merge:
-        if merged:
-            non_block_merged = [m for m in merged if m["country"] not in blocked_countries]
-            md += f"**Auto-merged ({len(non_block_merged)}):** "
-            md += ", ".join(f"{m['country']}" for m in non_block_merged) + "\n\n"
-        if blocked:
-            md += f"**Blocked, written to draft ({len(blocked)}):** "
-            md += ", ".join(f"{b.get('country','?')} ({b.get('reason','')})" for b in blocked) + "\n\n"
-        if not changed_countries:
-            md += "_All scraped values match the curated forecasts — nothing to review._\n\n"
-    else:
-        md += "## ⚠️ Review Required\n\n"
-        md += "The following values were auto-extracted and may need verification:\n\n"
-
-    # Emit `### Bank (CC)` headers only for banks that actually changed.
-    # The email step parses these to build the subject country list, so
-    # listing every scraped bank would produce noisy "updated — US, JP,
-    # BR, EA, AU, CA" subjects every run.
-    for forecast in new_forecasts:
-        country = forecast["country"]
-        if args.merge and country not in changed_countries:
-            continue
-        md += f"### {forecast['bank']} ({country})\n"
-        md += f"- **Source:** [{forecast['source']}]({forecast.get('source_url', '#')})\n"
-        md += f"- **Metric:** {forecast['metric']}\n"
-        if forecast.get('source_date'):
-            md += f"- **Publication:** {forecast['source_date']}\n"
-        md += "- **Projections:**\n"
-        for p in forecast["projections"]:
-            md += f"  - {p['year']}: **{p['value']}%**\n"
-        md += "\n"
-
-    # "Changes Detected" section: only value-changes between old and new.
-    # Brand-new years/banks are already itemised under each bank's
-    # projections list above, so duplicating them here as "New bank added"
-    # is noisy and misleading (compare_forecasts emits old=None for both
-    # "country never seen before" and "year never seen before").
-    value_changes = [c for c in changes if c["old"] is not None]
-    new_banks = [c for c in changes if c["old"] is None and c["year"] == "all"]
-    if value_changes or new_banks:
-        md += "## Changes Detected\n\n"
-        for change in new_banks:
-            md += f"- **{change['bank']}**: new bank added to dataset\n"
-        for change in value_changes:
-            md += f"- **{change['bank']}** {change['year']}: {change['old']}% → {change['new']}%\n"
-    elif args.merge and not blocked:
-        md += "## No Changes Detected\n\n"
-        md += "Extracted values match the curated forecasts.\n"
-
     with open("docs/data/cb_forecasts_changes.md", 'w') as f:
         f.write(md)
     print("\n📄 Changes summary saved to docs/data/cb_forecasts_changes.md")
