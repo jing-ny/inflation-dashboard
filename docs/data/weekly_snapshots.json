@@ -3431,5 +3431,88 @@
         "data_date": "2026-12-07"
       }
     }
+  },
+  {
+    "week_start": "2026-12-14",
+    "created_at": "2026-12-14T13:10:14.458465",
+    "countries": {
+      "US": {
+        "code": "US",
+        "name": "United States",
+        "yoy_inflation": 3.68,
+        "reference_period": "2026-11",
+        "data_date": "2026-12-14"
+      },
+      "EA": {
+        "code": "EA",
+        "name": "Euro Area",
+        "yoy_inflation": 4.01,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "UK": {
+        "code": "UK",
+        "name": "United Kingdom",
+        "yoy_inflation": 3.6,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "CA": {
+        "code": "CA",
+        "name": "Canada",
+        "yoy_inflation": 3.09,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "AU": {
+        "code": "AU",
+        "name": "Australia",
+        "yoy_inflation": 4.9,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "NZ": {
+        "code": "NZ",
+        "name": "New Zealand",
+        "yoy_inflation": 3.71,
+        "reference_period": "2026-Q3",
+        "data_date": "2026-12-14"
+      },
+      "ZA": {
+        "code": "ZA",
+        "name": "South Africa",
+        "yoy_inflation": 5.2,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "JP": {
+        "code": "JP",
+        "name": "Japan",
+        "yoy_inflation": 2.3,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      },
+      "CN": {
+        "code": "CN",
+        "name": "China",
+        "yoy_inflation": 0.6,
+        "reference_period": "2026-11",
+        "data_date": "2026-12-14"
+      },
+      "KR": {
+        "code": "KR",
+        "name": "South Korea",
+        "yoy_inflation": 2.73,
+        "reference_period": "2026-11",
+        "data_date": "2026-12-14"
+      },
+      "SG": {
+        "code": "SG",
+        "name": "Singapore",
+        "yoy_inflation": 1.9,
+        "reference_period": "2026-10",
+        "data_date": "2026-12-14"
+      }
+    }
   }
 ]
