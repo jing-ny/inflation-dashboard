@@ -11,6 +11,14 @@ All notable changes to the Inflation Dashboard project are documented here.
 
 ### Fixed
 - **CB forecast auto-scrape saves its updates again.** Since #133 the BoE scraper's result had no `source` label, so every Auto-Scrape CB Forecasts run from 2026-11-30 crashed with `KeyError: 'source'` while writing `cb_forecasts_changes.md`. That came after `cb_forecasts.json` was updated in the runner but before the commit step, so nothing was saved: the November 2026 MPR and the Fed's December 9 projections never reached `main`. The BoE result now carries `source`; the summary is built in `build_changes_md()`, reads `source` and `metric` with `.get()`, and is built before the dry-run exit so a dry run fails the same way a live run would. `scripts/test_cb_changes_md.py` (19 checks, offline) covers a missing label, checks every scraper's result has a `source`, and runs `main() --merge` with stubbed scrapers end to end.
+- **Newsletter verifier accepts a country's gap to its own forecast.** The 2026-12-01 scheduled
+  draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"
+  of the RBA's 3.3% projection, a gap computed from two numbers in the prompt, but the pp check
+  only knew period-over-period deltas. `forecast_gaps()` now also allows, per country, latest CPI
+  vs its own CB 2026 projection, vs the IMF 2026 forecast, and CB vs IMF (#141). A gap counts
+  only in a sentence that names that country or its central bank ("IMF" ties to no one), so
+  another country's sentence can't borrow it and the 2026-08-23 kind of invented delta is still
+  caught. Nine new checks in `scripts/test_newsletter_verify.py`, including two countries.
 - **Japan reads the 2025-base CPI, the Statistics Bureau's headline since August 2026.** The
   fetcher was pinned to the 2020-base e-Stat table (0003427113), which still updates but no longer
   matches the published headline: October 2026 is 2.4% there and 2.3% on the 2025 base
