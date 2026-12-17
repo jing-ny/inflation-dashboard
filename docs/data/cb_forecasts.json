@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "last_updated": "October 2026",
+    "last_updated": "December 2026",
     "notes": "Central bank inflation forecasts and policy rates",
     "context": "The Iran war (Mar 2026) has sharply divided the inflation outlook. The ECB and Fed both revised 2026 inflation up (ECB: 1.9%→2.6%, Fed: 2.5%→2.7%) citing energy supply disruption via the Strait of Hormuz. Oil briefly hit $120/bbl. Meanwhile, the RBA hiked rates after Australian inflation surprised to the upside, while most other central banks held steady. IMF pre-conflict projections (Jan 2026 WEO) now look optimistic — the April 2026 WEO will likely revise upward. JP Morgan expects 'disparate outcomes' across regions: US inflation accelerating above 3%, Europe moderating to 2%, Asia subdued.",
     "imf_baseline": "IMF WEO January 2026 Update (pre-conflict)"
@@ -23,21 +23,22 @@
       "flag": "🇺🇸",
       "source": "Fed",
       "source_full": "Federal Reserve - Summary of Economic Projections",
-      "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm",
-      "publication_date": "September 2026",
+      "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm",
+      "publication_date": "December 2026",
       "forecast_type": "Median FOMC projection (PCE)",
       "note": "Fed revised PCE inflation up to 2.7% for 2026 amid Middle East energy disruptions. Expects 1 cut in 2026.",
       "projections": {
         "2026": 3.7,
-        "2027": 2.3,
-        "2028": 2.1,
+        "2027": 2.4,
+        "2028": 2.2,
         "2029": 2.0
       },
       "key_quote": "Inflation remains somewhat elevated; uncertainty increased",
       "policy_rate": {
         "rate": "3.50-3.75%",
         "last_change": "— Mar 2026 (hold)"
-      }
+      },
+      "commentary_date": "September 2026"
     },
     "EA": {
       "flag": "🇪🇺",
@@ -63,59 +64,43 @@
       "flag": "🇬🇧",
       "source": "BoE",
       "source_full": "Bank of England - Monetary Policy Report",
-      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/monetary-policy-report/2026/april/monetary-policy-report-april-2026.pdf",
-      "publication_date": "April 2026",
-      "forecast_type": "CPI inflation (MPC scenario range)",
+      "source_url": "https://www.bankofengland.co.uk/-/media/boe/files/monetary-policy-report/2026/november/monetary-policy-report-november-2026.pdf",
+      "publication_date": "November 2026",
+      "forecast_type": "CPI inflation, Q4 four-quarter rate (MPC central projection)",
       "note": "The April 2026 MPR presents alternative scenarios (A/B/C) rather than a single central projection, reflecting high uncertainty after the Middle East energy shock. CPI inflation spans 3.1–3.6% in 2026 and 2.9–5.6% in 2027 across scenarios (Q2 of each year). Bank Rate held at 3.75%.",
       "projections": {
-        "2026": 3.35,
-        "2027": 4.25,
-        "2028": 2.2,
-        "2029": 2.15
-      },
-      "projection_range": {
-        "2026": [
-          3.1,
-          3.6
-        ],
-        "2027": [
-          2.9,
-          5.6
-        ],
-        "2028": [
-          1.5,
-          2.9
-        ],
-        "2029": [
-          1.7,
-          2.6
-        ]
+        "2026": 3.8,
+        "2027": 4.0,
+        "2028": 2.0,
+        "2029": 1.8
       },
       "scenarios": {
-        "A": {
-          "2026": 3.1,
-          "2027": 2.9,
-          "2028": 1.5,
-          "2029": 1.7
-        },
-        "B": {
-          "2026": 3.1,
-          "2027": 3.2,
+        "Central projection": {
+          "2026": 3.8,
+          "2027": 4.0,
           "2028": 2.0,
-          "2029": 2.0
+          "2029": 1.8
         },
-        "C": {
-          "2026": 3.6,
-          "2027": 5.6,
-          "2028": 2.9,
-          "2029": 2.6
+        "Adverse inflation scenario": {
+          "2026": 4.0,
+          "2027": 5.5,
+          "2028": 3.0,
+          "2029": 2.2
+        },
+        "Weaker demand scenario": {
+          "2026": 3.8,
+          "2027": 3.6,
+          "2028": 1.2,
+          "2029": 1.2
         }
       },
       "key_quote": "MPC publishes alternative scenarios, not a single projection; CPI spans 3.1–3.6% in 2026 across cases",
       "policy_rate": {
         "rate": "3.75%",
         "last_change": "— Apr 2026 (hold)"
-      }
+      },
+      "commentary_date": "April 2026",
+      "central_scenario": "Central projection"
     },
     "CA": {
       "flag": "🇨🇦",
@@ -141,20 +126,21 @@
       "flag": "🇦🇺",
       "source": "RBA",
       "source_full": "Reserve Bank of Australia - Statement on Monetary Policy",
-      "source_url": "https://www.rba.gov.au/publications/smp/2026/aug/overview.html",
-      "publication_date": "August 2026",
+      "source_url": "https://www.rba.gov.au/publications/smp/2026/nov/overview.html",
+      "publication_date": "November 2026",
       "forecast_type": "Staff projection (trimmed mean)",
       "note": "RBA hiked twice in 2026: +25bp in Feb to 3.85%, +25bp in Mar to 4.10%, after inflation surprised to upside. Trimmed mean to peak 3.7% mid-2026, above 2-3% target band until early 2027.",
       "projections": {
-        "2026": 3.3,
-        "2027": 2.6,
+        "2026": 3.6,
+        "2027": 2.9,
         "2028": 2.4
       },
       "key_quote": "Underlying inflation revised up; expected to peak at 3.7% in mid-2026",
       "policy_rate": {
         "rate": "4.10%",
         "last_change": "↑ Mar 2026"
-      }
+      },
+      "commentary_date": "August 2026"
     },
     "NZ": {
       "flag": "🇳🇿",
@@ -181,39 +167,42 @@
       "flag": "🇿🇦",
       "source": "SARB",
       "source_full": "South African Reserve Bank - MPC Statement",
-      "source_url": "https://www.resbank.co.za/content/dam/sarb/publications/statements/monetary-policy-statements/2026/may/forecast.pdf",
-      "publication_date": "May 2026",
+      "source_url": "https://www.resbank.co.za/content/dam/sarb/publications/statements/monetary-policy-statements/2026/november/forecast.pdf",
+      "publication_date": "November 2026",
       "forecast_type": "MPC QPM projection (headline CPI, annual avg)",
       "note": "SARB hiked the repo rate +25bp to 7.00% in May 2026 as the Middle East oil/food shock lifted the inflation outlook. The May QPM projects headline CPI averaging 4.4% in 2026 and 3.7% in 2027, before returning to the 3% target in 2028.",
       "projections": {
-        "2026": 4.4,
-        "2027": 3.7,
-        "2028": 3.0
+        "2026": 4.3,
+        "2027": 4.0,
+        "2028": 3.2,
+        "2029": 3.0
       },
       "key_quote": "Headline CPI seen averaging 4.4% in 2026 and 3.7% in 2027, returning to the 3% target by 2028",
       "policy_rate": {
         "rate": "7.00%",
         "last_change": "↑ May 2026"
-      }
+      },
+      "commentary_date": "May 2026"
     },
     "JP": {
       "flag": "🇯🇵",
       "source": "BoJ",
       "source_full": "Bank of Japan - Outlook for Economic Activity and Prices",
-      "source_url": "https://www.boj.or.jp/en/mopo/outlook/gor2607b.pdf",
-      "publication_date": "July 2026",
+      "source_url": "https://www.boj.or.jp/en/mopo/outlook/gor2610b.pdf",
+      "publication_date": "October 2026",
       "forecast_type": "Median Policy Board forecast (core CPI ex-fresh food)",
       "note": "BoJ held rate at 0.75% (8-1 vote). CPI expected to dip below 2% temporarily before rising on energy costs. Will continue raising rates if outlook holds.",
       "projections": {
         "2026": 2.5,
-        "2027": 2.4,
+        "2027": 2.6,
         "2028": 2.0
       },
       "key_quote": "CPI to dip below 2% temporarily; upward pressure from energy prices ahead",
       "policy_rate": {
         "rate": "0.75%",
         "last_change": "— Mar 2026 (hold)"
-      }
+      },
+      "commentary_date": "July 2026"
     },
     "KR": {
       "flag": "🇰🇷",
@@ -237,20 +226,21 @@
       "flag": "🇸🇬",
       "source": "MAS",
       "source_full": "MAS Survey of Professional Forecasters",
-      "source_url": "https://www.mas.gov.sg/-/media/mas-media-library/monetary-policy/mas-survey-of-professional-forecasters/2026/survey-writeup-sep-2026-web.pdf",
-      "publication_date": "September 2026",
+      "source_url": "https://www.mas.gov.sg/-/media/mas-media-library/monetary-policy/mas-survey-of-professional-forecasters/2026/survey-writeup-dec-2026-web.pdf",
+      "publication_date": "December 2026",
       "forecast_type": "SPF median forecast (CPI)",
       "note": "MAS uses exchange rate policy, not interest rates. Core inflation forecast 0.5-1.5% for 2026. Next MAS policy review in April 2026.",
       "projections": {
         "2025": 0.9,
         "2026": 1.5,
-        "2027": 2.0
+        "2027": 1.9
       },
       "key_quote": "Core inflation to remain subdued",
       "policy_rate": {
         "rate": "S$NEER band",
         "last_change": "— Oct 2025 (hold)"
-      }
+      },
+      "commentary_date": "September 2026"
     },
     "CN": {
       "flag": "🇨🇳",
