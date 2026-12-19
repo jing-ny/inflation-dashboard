@@ -126,6 +126,36 @@ def load_json_safe(path: str) -> dict:
         return {}
 
 
+def cb_entry_summary(fc: dict) -> dict:
+    """The fields of one CB forecast entry that go into the prompt.
+
+    `commentary_date` marks hand-written commentary (`note`, `policy_rate`)
+    that predates the forecast beside it (#129). The model can't keep two
+    vintages apart: the 2026-12-17 draft called SARB's May path "its November
+    projection". So when the field is set, the old text and rate stay out and
+    only the projection goes in (#145). `metric` names what the projection
+    measures (PCE, trimmed mean, core ...), so it isn't read as headline CPI.
+    """
+    entry = {
+        "source": fc.get("source"),
+        "metric": fc.get("forecast_type"),
+        "publication_date": fc.get("publication_date"),
+        "2026": (fc.get("projections") or {}).get("2026"),
+    }
+    entry["headline_comparable"] = is_headline_metric(fc.get("forecast_type"))
+    commentary_date = fc.get("commentary_date")
+    if commentary_date:
+        entry["commentary_omitted"] = (
+            f"hand-written note and policy rate were last reviewed {commentary_date}, "
+            f"before this forecast; not provided")
+    else:
+        rate = fc.get("policy_rate") or {}
+        entry["rate"] = rate.get("rate")
+        entry["rate_last_change"] = rate.get("last_change")
+        entry["note"] = fc.get("note")
+    return entry
+
+
 def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
     """Build the prompt for the Claude API."""
     material = [c for c in changes if c.is_material]
@@ -142,15 +172,8 @@ def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
     }
 
     # Compact forecast summaries
-    cb_summary = {}
-    for code, fc in cb_forecasts.get("forecasts", {}).items():
-        cb_summary[code] = {
-            "source": fc.get("source"),
-            "publication_date": fc.get("publication_date"),
-            "2026": fc.get("projections", {}).get("2026"),
-            "rate": fc.get("policy_rate", {}).get("rate"),
-            "note": fc.get("note"),
-        }
+    cb_summary = {code: cb_entry_summary(fc)
+                  for code, fc in cb_forecasts.get("forecasts", {}).items()}
 
     imf_summary = {}
     for code, entry in imf_forecasts.get("countries", {}).items():
@@ -195,6 +218,9 @@ def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
 - Do not cite any IMF figures other than the numbers in the "IMF WEO 2026 forecasts" block above. Do not recall figures from prior WEO editions, news articles, or pre-training. When you attribute an IMF number, it MUST come from the provided data.
 - Do not cite CB forecasts other than the numbers in the "Central bank forecasts" block above. Any "CB vs IMF" comparison must be computed from the provided numbers only.
 - When citing CB forecasts, prefer the `publication_date` field as the vintage; do not assume a forecast is current if its publication_date is older than 3 months.
+- Each CB projection is in the measure named in its `metric` field (e.g. PCE, trimmed mean, core CPI ex-fresh food, HICP). Where `headline_comparable` is false, name that measure when you cite the projection, do not call it a CPI forecast, and do not compute or state a gap between it and headline CPI or the IMF figure. Where it is true (CPI, HICP, headline CPI), a comparison with headline CPI is fine.
+- A `rate` is as of its `rate_last_change`; say "held since …" or similar rather than presenting it as a fresh decision.
+- Where a CB entry has `commentary_omitted`, say nothing about that bank's policy rate, guidance or past path beyond the projection itself.
 
 ## Output
 - Valid Markdown, 300–400 words (prefer the lower end).
@@ -330,6 +356,18 @@ def _num(x):
     return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None
 
 
+# Metrics that are not the headline index the dashboard tracks. A projection
+# in one of these can be cited, but a gap to headline CPI is not like-for-like.
+NON_HEADLINE_METRIC_WORDS = ("pce", "trimmed", "core", "underlying", "ex-fresh", "excluding")
+
+
+def is_headline_metric(metric) -> bool:
+    """True unless the CB metric names a non-headline measure. A missing metric
+    counts as headline, the behaviour before metrics were checked."""
+    m = (metric or "").lower()
+    return not any(w in m for w in NON_HEADLINE_METRIC_WORDS)
+
+
 def forecast_gaps(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> dict:
     """Gaps (pp, absolute, 2dp) the draft may quote, keyed by country code.
 
@@ -345,7 +383,10 @@ def forecast_gaps(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> dic
     gaps = {}
     for c in changes:
         cpi = _num(c.current_yoy)
-        cb_v = _num(((cb.get(c.code) or {}).get("projections") or {}).get("2026"))
+        cb_entry = cb.get(c.code) or {}
+        cb_v = _num((cb_entry.get("projections") or {}).get("2026"))
+        if not is_headline_metric(cb_entry.get("forecast_type")):
+            cb_v = None  # PCE / trimmed mean / core: no like-for-like gap (#145)
         imf_v = _num(((imf.get(c.code) or {}).get("forecasts") or {}).get("2026"))
         for a, b in ((cpi, cb_v), (cpi, imf_v), (cb_v, imf_v)):
             if a is not None and b is not None:
