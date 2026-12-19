@@ -15,9 +15,13 @@ All notable changes to the Inflation Dashboard project are documented here.
   top" of a September-note band, and compared US CPI with the Fed's PCE projection. All of these
   figures were in the prompt, so the verifier passed them. `build_prompt()` now uses
   `cb_entry_summary()`: when an entry has `commentary_date` (#129), its `note` and `policy_rate`
-  stay out and a `commentary_omitted` marker says from when. Every entry now carries its `metric`,
-  and the prompt says a PCE, trimmed-mean or core projection is not a headline CPI forecast. 13
-  new offline checks in `scripts/test_newsletter_verify.py`.
+  stay out and a `commentary_omitted` marker says from when; a kept rate carries its
+  `last_change`. Every entry now carries its `metric` and `headline_comparable`, and
+  `forecast_gaps()` no longer offers a CPI-vs-CB or CB-vs-IMF gap when the metric is PCE, trimmed
+  mean or core, so "Australia's 4.9% is 1.6pp above the RBA's trimmed mean" is flagged. A note
+  with no `commentary_date` still goes in as current: the EA note ("1.9%→2.6%" beside a 3.0
+  projection) predates #129 and needs a hand-set date or a refresh. 25 new offline checks in
+  `scripts/test_newsletter_verify.py`.
 - **CB forecast auto-scrape saves its updates again.** Since #133 the BoE scraper's result had no `source` label, so every Auto-Scrape CB Forecasts run from 2026-11-30 crashed with `KeyError: 'source'` while writing `cb_forecasts_changes.md`. That came after `cb_forecasts.json` was updated in the runner but before the commit step, so nothing was saved: the November 2026 MPR and the Fed's December 9 projections never reached `main`. The BoE result now carries `source`; the summary is built in `build_changes_md()`, reads `source` and `metric` with `.get()`, and is built before the dry-run exit so a dry run fails the same way a live run would. `scripts/test_cb_changes_md.py` (19 checks, offline) covers a missing label, checks every scraper's result has a `source`, and runs `main() --merge` with stubbed scrapers end to end.
 - **Newsletter verifier accepts a country's gap to its own forecast.** The 2026-12-01 scheduled
   draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"
