@@ -10,6 +10,14 @@ All notable changes to the Inflation Dashboard project are documented here.
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
 ### Fixed
+- **Newsletter prompt leaves out central bank commentary older than the forecast (#145).** The
+  2026-12-17 draft called SARB's May path "its November projection", put Singapore's 1.9% "at the
+  top" of a September-note band, and compared US CPI with the Fed's PCE projection. All of these
+  figures were in the prompt, so the verifier passed them. `build_prompt()` now uses
+  `cb_entry_summary()`: when an entry has `commentary_date` (#129), its `note` and `policy_rate`
+  stay out and a `commentary_omitted` marker says from when. Every entry now carries its `metric`,
+  and the prompt says a PCE, trimmed-mean or core projection is not a headline CPI forecast. 13
+  new offline checks in `scripts/test_newsletter_verify.py`.
 - **CB forecast auto-scrape saves its updates again.** Since #133 the BoE scraper's result had no `source` label, so every Auto-Scrape CB Forecasts run from 2026-11-30 crashed with `KeyError: 'source'` while writing `cb_forecasts_changes.md`. That came after `cb_forecasts.json` was updated in the runner but before the commit step, so nothing was saved: the November 2026 MPR and the Fed's December 9 projections never reached `main`. The BoE result now carries `source`; the summary is built in `build_changes_md()`, reads `source` and `metric` with `.get()`, and is built before the dry-run exit so a dry run fails the same way a live run would. `scripts/test_cb_changes_md.py` (19 checks, offline) covers a missing label, checks every scraper's result has a `source`, and runs `main() --merge` with stubbed scrapers end to end.
 - **Newsletter verifier accepts a country's gap to its own forecast.** The 2026-12-01 scheduled
   draft was rejected and nothing was committed: it said Australia's 4.9% was a "1.6pp overshoot"

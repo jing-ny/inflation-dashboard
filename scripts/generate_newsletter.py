@@ -126,6 +126,33 @@ def load_json_safe(path: str) -> dict:
         return {}
 
 
+def cb_entry_summary(fc: dict) -> dict:
+    """The fields of one CB forecast entry that go into the prompt.
+
+    `commentary_date` marks hand-written commentary (`note`, `policy_rate`)
+    that predates the forecast beside it (#129). The model can't keep two
+    vintages apart: the 2026-12-17 draft called SARB's May path "its November
+    projection". So when the field is set, the old text and rate stay out and
+    only the projection goes in (#145). `metric` names what the projection
+    measures (PCE, trimmed mean, core ...), so it isn't read as headline CPI.
+    """
+    entry = {
+        "source": fc.get("source"),
+        "metric": fc.get("forecast_type"),
+        "publication_date": fc.get("publication_date"),
+        "2026": (fc.get("projections") or {}).get("2026"),
+    }
+    commentary_date = fc.get("commentary_date")
+    if commentary_date:
+        entry["commentary_omitted"] = (
+            f"commentary and policy rate date from {commentary_date}, "
+            f"older than this forecast; not provided")
+    else:
+        entry["rate"] = (fc.get("policy_rate") or {}).get("rate")
+        entry["note"] = fc.get("note")
+    return entry
+
+
 def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
     """Build the prompt for the Claude API."""
     material = [c for c in changes if c.is_material]
@@ -142,15 +169,8 @@ def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
     }
 
     # Compact forecast summaries
-    cb_summary = {}
-    for code, fc in cb_forecasts.get("forecasts", {}).items():
-        cb_summary[code] = {
-            "source": fc.get("source"),
-            "publication_date": fc.get("publication_date"),
-            "2026": fc.get("projections", {}).get("2026"),
-            "rate": fc.get("policy_rate", {}).get("rate"),
-            "note": fc.get("note"),
-        }
+    cb_summary = {code: cb_entry_summary(fc)
+                  for code, fc in cb_forecasts.get("forecasts", {}).items()}
 
     imf_summary = {}
     for code, entry in imf_forecasts.get("countries", {}).items():
@@ -195,6 +215,8 @@ def build_prompt(changes: list, cb_forecasts: dict, imf_forecasts: dict) -> str:
 - Do not cite any IMF figures other than the numbers in the "IMF WEO 2026 forecasts" block above. Do not recall figures from prior WEO editions, news articles, or pre-training. When you attribute an IMF number, it MUST come from the provided data.
 - Do not cite CB forecasts other than the numbers in the "Central bank forecasts" block above. Any "CB vs IMF" comparison must be computed from the provided numbers only.
 - When citing CB forecasts, prefer the `publication_date` field as the vintage; do not assume a forecast is current if its publication_date is older than 3 months.
+- Each CB projection is in the measure named in its `metric` field (e.g. PCE, trimmed mean, core CPI ex-fresh food, HICP). Name that measure when you cite it. Do not call it a CPI forecast, and do not set it against a country's headline CPI as if like-for-like, unless the metric is headline CPI.
+- Where a CB entry has `commentary_omitted`, say nothing about that bank's policy rate, guidance or past path beyond the projection itself.
 
 ## Output
 - Valid Markdown, 300–400 words (prefer the lower end).

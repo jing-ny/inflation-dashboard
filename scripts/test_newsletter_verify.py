@@ -28,7 +28,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from generate_newsletter import build_prompt, compare_periods, forecast_gaps, verify_draft
+from generate_newsletter import (build_prompt, cb_entry_summary, compare_periods,
+                                 forecast_gaps, verify_draft)
 
 FAILURES = []
 
@@ -173,6 +174,37 @@ def main() -> int:
     check("a decimal point doesn't end the sentence",
           not verify_draft("At 4.9% Australia is 1.6pp above the RBA.",
                            two_prompt, two_changes, two_cb, two_imf))
+
+    print()
+    print("CB commentary older than the forecast stays out of the prompt (#145)")
+    za = {"source": "SARB", "forecast_type": "MPC QPM projection (headline CPI, annual avg)",
+          "publication_date": "November 2026", "commentary_date": "May 2026",
+          "projections": {"2026": 4.3, "2027": 4.0},
+          "note": "The May QPM projects headline CPI averaging 4.4% in 2026 and 3.7% in 2027.",
+          "policy_rate": {"rate": "7.00%"}}
+    za_sum = cb_entry_summary(za)
+    check("old note is left out", "note" not in za_sum)
+    check("old policy rate is left out", "rate" not in za_sum)
+    check("projection is kept", za_sum["2026"] == 4.3)
+    check("omission names the commentary's month",
+          "May 2026" in za_sum.get("commentary_omitted", ""))
+    check("metric is passed", za_sum.get("metric", "").startswith("MPC QPM"))
+    ea = {"source": "ECB", "forecast_type": "Staff projection (HICP)",
+          "publication_date": "September 2026", "projections": {"2026": 3.0},
+          "note": "ECB revised 2026 inflation up.", "policy_rate": {"rate": "2.00%"}}
+    ea_sum = cb_entry_summary(ea)
+    check("current note is kept", ea_sum.get("note") == "ECB revised 2026 inflation up.")
+    check("current policy rate is kept", ea_sum.get("rate") == "2.00%")
+    check("no omission marker without commentary_date", "commentary_omitted" not in ea_sum)
+    check("entry with no projections or rate doesn't crash",
+          cb_entry_summary({"source": "X"})["2026"] is None)
+    stale_prompt = build_prompt(two_changes, {"forecasts": {"ZA": za, "EA": ea}}, two_imf)
+    check("the old 3.7% never reaches the prompt", "3.7%" not in stale_prompt)
+    check("the old 7.00% rate never reaches the prompt", "7.00%" not in stale_prompt)
+    check("so the verifier now flags the old path as unsourced",
+          bool(verify_draft("SARB's November path has 3.7% in 2027.", stale_prompt,
+                            two_changes, {"forecasts": {"ZA": za}}, two_imf)))
+    check("prompt carries the metric rule", "`metric` field" in stale_prompt)
 
     print()
     if FAILURES:
