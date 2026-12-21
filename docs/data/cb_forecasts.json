@@ -44,21 +44,22 @@
       "flag": "🇪🇺",
       "source": "ECB",
       "source_full": "European Central Bank - Staff Projections",
-      "source_url": "https://www.ecb.europa.eu/press/projections/html/ecb.projections202609_ecbstaff~8e340fc69d.en.html",
-      "publication_date": "September 2026",
+      "source_url": "https://www.ecb.europa.eu/press/projections/html/ecb.projections202612_eurosystemstaff~871a29237f.en.html",
+      "publication_date": "December 2026",
       "forecast_type": "Staff projection (HICP)",
       "note": "ECB revised 2026 inflation up sharply (1.9%→2.6%) due to Middle East energy price surge. Rates held at 2.00%.",
       "projections": {
         "2025": 2.1,
-        "2026": 3.0,
-        "2027": 2.5,
-        "2028": 2.1
+        "2026": 3.1,
+        "2027": 3.1,
+        "2028": 2.3
       },
       "key_quote": "Headline inflation projected to increase to 2.6% in 2026 reflecting energy price rises",
       "policy_rate": {
         "rate": "2.00%",
         "last_change": "— Mar 2026 (hold)"
-      }
+      },
+      "commentary_date": "September 2026"
     },
     "UK": {
       "flag": "🇬🇧",
