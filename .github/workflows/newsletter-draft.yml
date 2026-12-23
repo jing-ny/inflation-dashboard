@@ -1,13 +1,10 @@
 name: Newsletter Draft
 
 on:
-  schedule:
-    # Run on the 1st of each month at 2pm UTC (10am EST)
-    - cron: '0 14 1 * *'
-  push:
-    branches: [main]
-    paths:
-      - 'docs/data/historical_cpi.json'
+  # Paused (#147): the public newsletter has no subscribers and the project
+  # moved to a separate rebuild. The monthly schedule (1st, 14:00 UTC) and the
+  # push trigger on docs/data/historical_cpi.json are removed; restore them
+  # here to restart. Manual runs still work and default to a dry run.
   workflow_dispatch:
     inputs:
       dry_run:

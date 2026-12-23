@@ -402,7 +402,7 @@ inflation-dashboard/
     ├── monitor-updates.yml          # Mon & Thu 9am UTC — freshness check + email
     ├── auto-scrape-cb-forecasts.yml # Mon & Thu 10am UTC — CB forecast scraper
     ├── weekly-alert.yml             # Mon 1pm UTC — change detection + email
-    └── newsletter-draft.yml         # 1st of month + on CPI push — Claude API draft
+    └── newsletter-draft.yml         # paused, manual dispatch only (#147) — Claude API draft
 ```
 
 ---
@@ -417,7 +417,7 @@ inflation-dashboard/
 | Monitor & Update Data | `monitor-updates.yml` | Mon & Thu 9am UTC | Check FRED for updates, email alerts | Running |
 | Auto-Scrape CB Forecasts | `auto-scrape-cb-forecasts.yml` | Mon & Thu 10am UTC | Scrape CB forecast pages | Running |
 | Weekly Alert | `weekly-alert.yml` | Mon 1pm UTC | Change detection + email alert | Running |
-| Newsletter Draft | `newsletter-draft.yml` | 1st of month + on CPI push | Claude API draft generation | Running |
+| Newsletter Draft | `newsletter-draft.yml` | Manual dispatch only | Claude API draft generation | Paused (#147) |
 
 ### GitHub Secrets Required
 
@@ -440,7 +440,7 @@ inflation-dashboard/
 | Stale data alerts | Yes | `monitor_updates.py` (75-day threshold) |
 | Email notifications | Yes | Resend API |
 | Weekly material change alert | Yes | `send_weekly_alert.py` via `weekly-alert.yml` |
-| Newsletter draft generation | Yes | `generate_newsletter.py` via `newsletter-draft.yml` (monthly + on CPI push) |
+| Newsletter draft generation | Yes | `generate_newsletter.py` via `newsletter-draft.yml` (paused, manual dispatch only, #147) |
 
 ---
 
