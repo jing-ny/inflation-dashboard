@@ -123,7 +123,7 @@ edit-and-push script.
 | FRED/ECB CPI fetch | Every Monday | `update-data.yml` (commits if new data found) |
 | Weekly change alert | Every Monday | `weekly-alert.yml` (emails if ≥0.3pp change) |
 | CB forecast scrape | Mon & Thu | `auto-scrape-cb-forecasts.yml` (6 banks) |
-| Newsletter draft | 1st of month + on CPI push | `newsletter-draft.yml` (Claude API → `docs/drafts/`) |
+| Newsletter draft | Paused, manual dispatch only (#147) | `newsletter-draft.yml` (Claude API → `docs/drafts/`) |
 
 Most countries are now fetched directly from their statistical agency (#50–#57); the few still on FRED's relay show their lag as staleness on the dashboard rather than being patched by hand.
 

@@ -178,7 +178,7 @@ This enables tracking how forecasts change over time and comparing forecast accu
 | Monitor & Update Data | Mon/Thu 9 AM UTC | Check FRED for new CPI data |
 | Auto-Scrape CB Forecasts | Mon/Thu 10 AM UTC | Check central bank publications |
 | Weekly Alert | Mon 1 PM UTC | Summary notifications |
-| Newsletter Draft | 1st of month + on CPI push | Generate Claude-powered draft |
+| Newsletter Draft | Paused, manual dispatch only (#147) | Generate Claude-powered draft |
 
 ### Anomaly Detection
 

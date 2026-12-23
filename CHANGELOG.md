@@ -6,6 +6,14 @@ All notable changes to the Inflation Dashboard project are documented here.
 
 ## [Unreleased]
 
+### Removed
+- **Public newsletter paused (#147).** The Substack had no subscribers and the project moved to a
+  separate rebuild. `newsletter-draft.yml` no longer runs on the 1st of the month or on a push to
+  `docs/data/historical_cpi.json`; manual dispatch still works and defaults to a dry run, and
+  `scripts/generate_newsletter.py` is unchanged, so restarting means restoring the two triggers.
+  The dashboard footer no longer shows the Substack signup box or the Newsletter link. Data
+  updates, the CB auto-scrape, the weekly alert and past drafts in `docs/drafts/` are unchanged.
+
 ### Changed
 - **Claude may merge a PR when the maintainer asks for that merge (#137).** CLAUDE.md #6 still requires an issue and a PR for every change and still bars direct commits and dispatched writes to `main`. Claude can now press Merge only when the maintainer's own message asks for that PR and nothing has been pushed since (other than a clean merge from `main`, or one that only keeps both sides in `CHANGELOG.md`), every check has passed with no conflicts, the PR isn't a draft, the rule 7 review is posted and dispositioned, and the PR touches neither `CLAUDE.md` nor `.github/`, nor any `git`/`gh`/token use in a workflow script. Squash merge only, never auto-merge or an admin bypass.
 
