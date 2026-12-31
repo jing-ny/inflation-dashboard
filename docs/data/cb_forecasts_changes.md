@@ -1,6 +1,6 @@
 # Central Bank Forecast Changes
 
-**Generated:** 2026-12-28 10:11 UTC
+**Generated:** 2026-12-31 10:10 UTC
 
 **Auto-merged (7):** US, JP, EA, UK, AU, ZA, SG
 
